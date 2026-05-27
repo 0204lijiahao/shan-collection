@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>善·集</title>
+<style>
+  :root {
+    --bg: #faf6f0;
+    --bg-warm: #f5ede0;
+    --accent: #c4956a;
+    --accent-light: #dbb88c;
+    --text: #3d3029;
+    --text-light: #8c7b6e;
+    --card: #fffdf8;
+    --shadow: 0 2px 20px rgba(60,40,20,.08);
+    --font-title: 'Georgia', 'Noto Serif SC', 'STSong', serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ── Cover ── */
+  #cover {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #fdf8f2 0%, #f5ede0 100%);
+    z-index: 100;
+    transition: opacity .8s, transform .8s;
+  }
+  #cover.hidden { opacity: 0; transform: scale(1.05); pointer-events: none; }
+  #cover .title {
+    font-family: var(--font-title);
+    font-size: clamp(2.4rem, 8vw, 3.6rem);
+    color: var(--accent);
+    letter-spacing: .15em;
+    margin-bottom: .5rem;
+  }
+  #cover .subtitle {
+    font-size: .95rem;
+    color: var(--text-light);
+    letter-spacing: .08em;
+    margin-bottom: 3rem;
+  }
+  #cover .enter-btn {
+    padding: .75rem 2.5rem;
+    border: 1.5px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-size: 1rem;
+    border-radius: 2rem;
+    cursor: pointer;
+    letter-spacing: .1em;
+    transition: all .3s;
+  }
+  #cover .enter-btn:active { background: var(--accent); color: #fff; }
+
+  /* ── Particles ── */
+  .particles { position: fixed; inset: 0; pointer-events: none; z-index: 99; }
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--accent-light);
+    opacity: 0;
+    animation: floatUp 6s infinite;
+  }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translateY(0) scale(1); }
+    15% { opacity: .8; }
+    50% { opacity: .25; }
+    100% { opacity: 0; transform: translateY(-100vh) scale(0); }
+  }
+
+  /* ── Main ── */
+  #main { display: none; padding: 1.5rem 1rem 6rem; min-height: 100vh; min-height: 100dvh; }
+  #main.active { display: block; }
+
+  .header { text-align: center; padding: 1.5rem 0 1rem; }
+  .header h1 {
+    font-family: var(--font-title);
+    font-size: 1.8rem; color: var(--accent);
+    letter-spacing: .2em;
+  }
+  .header .count { font-size: .8rem; color: var(--text-light); margin-top: .3rem; }
+
+  /* ── Upload ── */
+  .upload-zone {
+    border: 2px dashed var(--accent-light);
+    border-radius: 1rem; padding: 2rem 1rem;
+    text-align: center; margin: 1rem 0;
+    cursor: pointer; transition: all .3s;
+    background: var(--card);
+  }
+  .upload-zone:active, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: #fdf5ed; transform: scale(.98);
+  }
+  .upload-zone .plus { font-size: 2.5rem; color: var(--accent-light); line-height: 1; }
+  .upload-zone p { font-size: .85rem; color: var(--text-light); margin-top: .5rem; }
+  .upload-zone input { display: none; }
+
+  /* ── Photo Grid ── */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: .8rem; padding: .5rem 0;
+  }
+  .photo-card {
+    position: relative;
+    background: var(--card); border-radius: .5rem;
+    padding: .4rem .4rem 1.2rem;
+    box-shadow: var(--shadow);
+    cursor: pointer; transition: transform .2s;
+  }
+  .photo-card:active { transform: scale(.97); }
+  .photo-card img {
+    width: 100%; display: block;
+    border-radius: .25rem;
+    object-fit: cover;
+    aspect-ratio: 3/4;
+  }
+  .photo-card .index {
+    position: absolute; bottom: .25rem; left: 50%;
+    transform: translateX(-50%);
+    font-size: .65rem; color: var(--text-light);
+    letter-spacing: .05em;
+  }
+  .photo-card .delete-btn {
+    position: absolute; top: -.4rem; right: -.4rem;
+    width: 1.5rem; height: 1.5rem;
+    background: #e8d5c4; color: #8c7b6e;
+    border: none; border-radius: 50%;
+    font-size: .8rem; line-height: 1.5rem;
+    text-align: center; cursor: pointer; z-index: 2;
+  }
+  .photo-card.sorting {
+    animation: wiggle .3s ease-in-out infinite alternate;
+  }
+  @keyframes wiggle {
+    0% { transform: rotate(-1deg); }
+    100% { transform: rotate(1deg); }
+  }
+
+  /* ── Text Cards ── */
+  .text-card {
+    position: relative;
+    background: linear-gradient(135deg, #fdf8f2, #f8efe4);
+    border: 1px solid #e8d5c4;
+    border-radius: .5rem;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .2s;
+    min-height: 5rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .text-card:active { transform: scale(.97); }
+  .text-card p {
+    font-family: var(--font-title);
+    font-size: 1rem; color: var(--accent);
+    letter-spacing: .08em; line-height: 1.6;
+  }
+  .text-card .delete-btn {
+    position: absolute; top: -.4rem; right: -.4rem;
+    width: 1.5rem; height: 1.5rem;
+    background: #e8d5c4; color: #8c7b6e;
+    border: none; border-radius: 50%;
+    font-size: .8rem; line-height: 1.5rem;
+    text-align: center; cursor: pointer; z-index: 2;
+  }
+
+  /* ── Add Text Card Button ── */
+  .add-text-btn {
+    display: block; width: 100%;
+    padding: .8rem;
+    border: 2px dotted #e0d5c8;
+    background: transparent;
+    border-radius: .75rem;
+    color: var(--accent);
+    font-size: .85rem;
+    cursor: pointer;
+    margin: .5rem 0;
+    letter-spacing: .05em;
+    transition: all .2s;
+  }
+  .add-text-btn:active { background: #fdf5ed; }
+
+  /* ── Bottom Nav ── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    display: flex;
+    background: rgba(255,253,248,.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(0,0,0,.05);
+    padding: .5rem 1rem;
+    padding-bottom: max(.5rem, env(safe-area-inset-bottom));
+    z-index: 90;
+  }
+  .bottom-nav button {
+    flex: 1; border: none; background: none;
+    font-size: .8rem; color: var(--text-light);
+    padding: .5rem; cursor: pointer;
+    letter-spacing: .05em; transition: color .2s;
+  }
+  .bottom-nav button.active { color: var(--accent); font-weight: 600; }
+  .bottom-nav button:active { color: var(--accent); }
+
+  /* ── Cinema ── */
+  #cinema {
+    position: fixed; inset: 0;
+    background: #0d0b09;
+    z-index: 200; display: none;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  #cinema.active { display: flex; }
+  #cinema canvas {
+    width: 100%; height: auto;
+    max-height: 75vh;
+    object-fit: contain;
+  }
+  #cinema .cinema-controls {
+    position: fixed; bottom: 2rem; left: 0; right: 0;
+    display: flex; gap: 1rem;
+    justify-content: center; flex-wrap: wrap;
+    padding: 0 1rem;
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  }
+  #cinema .cinema-controls button {
+    padding: .6rem 1.5rem;
+    border: 1px solid rgba(255,255,255,.3);
+    background: rgba(255,255,255,.08);
+    color: #fff; border-radius: 2rem;
+    font-size: .85rem; cursor: pointer;
+    letter-spacing: .05em; transition: all .2s;
+  }
+  #cinema .cinema-controls button:active { background: rgba(255,255,255,.2); }
+  #cinema .cinema-controls button.primary {
+    background: var(--accent); border-color: var(--accent);
+  }
+  #cinema .close-btn {
+    position: fixed; top: 1rem; right: 1rem;
+    width: 2.2rem; height: 2.2rem;
+    border-radius: 50%; border: none;
+    background: rgba(255,255,255,.12);
+    color: #fff; font-size: 1.2rem;
+    cursor: pointer; z-index: 210;
+  }
+  #cinema .subtitle-overlay {
+    position: fixed; bottom: 28%; left: 0; right: 0;
+    text-align: center;
+    color: rgba(255,255,255,.85);
+    font-family: var(--font-title);
+    font-size: 1.1rem; letter-spacing: .1em;
+    pointer-events: none; z-index: 205;
+    transition: opacity .5s;
+    text-shadow: 0 2px 10px rgba(0,0,0,.5);
+  }
+  #cinema .loading-indicator {
+    color: rgba(255,255,255,.6);
+    font-size: .85rem; letter-spacing: .05em;
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 205; pointer-events: none;
+  }
+
+  /* ── Lightbox ── */
+  #lightbox {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.92);
+    z-index: 150; display: none;
+    align-items: center; justify-content: center;
+  }
+  #lightbox.active { display: flex; }
+  #lightbox img {
+    max-width: 94vw; max-height: 84vh;
+    border-radius: .5rem;
+  }
+  #lightbox .lb-close {
+    position: fixed; top: 1rem; right: 1rem;
+    width: 2.2rem; height: 2.2rem;
+    border-radius: 50%; border: none;
+    background: rgba(255,255,255,.15);
+    color: #fff; font-size: 1.2rem;
+    cursor: pointer; z-index: 155;
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; top: 3rem; left: 50%; transform: translateX(-50%);
+    background: rgba(60,48,41,.9); color: #fff;
+    padding: .6rem 1.4rem; border-radius: 2rem;
+    font-size: .8rem; z-index: 300;
+    pointer-events: none; opacity: 0;
+    transition: opacity .3s;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── Settings Row ── */
+  .settings-row {
+    display: flex; align-items: center; gap: .5rem;
+    margin: .5rem 0; font-size: .75rem;
+    color: var(--text-light); flex-wrap: wrap;
+  }
+  .settings-row input { display: none; }
+  .settings-row .s-btn {
+    padding: .35rem .9rem;
+    border: 1px solid var(--accent-light);
+    background: transparent; color: var(--accent);
+    border-radius: 1rem; font-size: .75rem; cursor: pointer;
+  }
+  .settings-row .s-name {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: .75rem;
+  }
+  .settings-row .s-opt {
+    padding: .35rem .8rem;
+    border: 1px solid #e0d5c8; border-radius: 1rem;
+    font-size: .7rem; cursor: pointer;
+    background: var(--card); color: var(--text-light);
+    transition: all .2s;
+  }
+  .settings-row .s-opt.selected {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+
+  /* ── Duration slider ── */
+  .duration-row {
+    display: flex; align-items: center; gap: .5rem;
+    margin: .3rem 0; font-size: .75rem; color: var(--text-light);
+  }
+  .duration-row input[type=range] { flex: 1; accent-color: var(--accent); }
+
+  /* ── Responsive ── */
+  @media (min-width: 480px) {
+    .photo-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+<div class="toast" id="toast"></div>
+
+<!-- ─── Cover ─── -->
+<div id="cover">
+  <div class="title">善·集</div>
+  <div class="subtitle">目光所至皆是善</div>
+  <button class="enter-btn" onclick="enterApp()">打 开</button>
+</div>
+
+<!-- ─── Main ─── -->
+<div id="main">
+  <div class="header">
+    <h1>善·集</h1>
+    <div class="count" id="photoCount">0 张记忆</div>
+  </div>
+
+  <!-- Music -->
+  <div class="settings-row">
+    <span>🎵</span>
+    <button class="s-btn" onclick="document.getElementById('musicInput').click()">选择音乐</button>
+    <span class="s-name" id="musicName">内置钢琴曲</span>
+    <input type="file" id="musicInput" accept="audio/*" onchange="loadMusic(this)">
+  </div>
+
+  <!-- Transition -->
+  <div class="settings-row" id="transitionOpts">
+    <span>转场</span>
+    <span class="s-opt selected" data-t="mix" onclick="setTransition(this,'mix')">淡入混合</span>
+    <span class="s-opt" data-t="slide" onclick="setTransition(this,'slide')">滑动</span>
+    <span class="s-opt" data-t="zoom" onclick="setTransition(this,'zoom')">缩放</span>
+    <span class="s-opt" data-t="random" onclick="setTransition(this,'random')">随机</span>
+  </div>
+
+  <!-- Duration -->
+  <div class="duration-row">
+    <span>每张</span>
+    <input type="range" id="durationSlider" min="1.5" max="5" step="0.5" value="3" oninput="document.getElementById('durationVal').textContent=this.value+'s'">
+    <span id="durationVal">3s</span>
+  </div>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <div class="plus">+</div>
+    <p>点击上传你们的照片</p>
+    <input type="file" id="fileInput" accept="image/*" multiple onchange="handleUpload(this)">
+  </div>
+
+  <!-- Photo Grid -->
+  <div class="photo-grid" id="photoGrid"></div>
+
+  <!-- Add Text Card -->
+  <button class="add-text-btn" onclick="addTextCard()">+ 添加文字卡片</button>
+</div>
+
+<!-- ─── Bottom Nav ─── -->
+<div class="bottom-nav" id="bottomNav" style="display:none">
+  <button class="active" data-tab="grid" onclick="showGrid()">照片墙</button>
+  <button data-tab="sort" onclick="toggleSort()">排序</button>
+  <button style="color:var(--accent);font-weight:600" onclick="playSlideshow()">▶ 放映</button>
+</div>
+
+<!-- ─── Lightbox ─── -->
+<div id="lightbox" onclick="closeLightbox()">
+  <button class="lb-close">&times;</button>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<!-- ─── Cinema ─── -->
+<div id="cinema">
+  <button class="close-btn" onclick="closeCinema()">&times;</button>
+  <div class="loading-indicator" id="cinemaLoading"></div>
+  <div class="subtitle-overlay" id="cinemaSubtitle"></div>
+  <canvas id="cinemaCanvas"></canvas>
+  <div class="cinema-controls">
+    <button onclick="closeCinema()">返回</button>
+    <button class="primary" id="exportBtn" onclick="exportVideo()">导出视频</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+//  IndexedDB — stores both photos and text cards
+// ═══════════════════════════════════
+const DB_NAME = 'shanCollectionV2';
+let db;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('items')) {
+        db.createObjectStore('items', { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function saveItem(item) {
+  return new Promise((resolve) => {
+    const tx = db.transaction('items', 'readwrite');
+    const store = tx.objectStore('items');
+    const req = store.add(item);
+    req.onsuccess = () => resolve(req.result);
+  });
+}
+
+function getAllItems() {
+  return new Promise((resolve) => {
+    const tx = db.transaction('items', 'readonly');
+    const store = tx.objectStore('items');
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result);
+  });
+}
+
+function deleteItem(id) {
+  return new Promise((resolve) => {
+    const tx = db.transaction('items', 'readwrite');
+    const store = tx.objectStore('items');
+    store.delete(id);
+    tx.oncomplete = () => resolve();
+  });
+}
+
+async function updateItemOrder(items) {
+  const tx = db.transaction('items', 'readwrite');
+  const store = tx.objectStore('items');
+  store.clear();
+  await new Promise(r => { tx.oncomplete = r; });
+  for (const item of items) {
+    await new Promise(resolve => {
+      const req = store.add({ type: item.type, dataUrl: item.dataUrl, text: item.text, order: item.order });
+      req.onsuccess = () => resolve();
+    });
+  }
+}
+
+// ═══════════════════════════════════
+//  State
+// ═══════════════════════════════════
+let items = [];        // { id, type:'photo'|'text', dataUrl?, text?, order }
+let sortMode = false;
+let transitionMode = 'random';
+let musicBuffer = null;
+let cinemaRunning = false;
+let cinemaAnimId = null;
+let cinemaAudioCtx = null;
+let cinemaAudioNode = null;
+
+// ═══════════════════════════════════
+//  Init
+// ═══════════════════════════════════
+(async function init() {
+  await openDB();
+  items = await getAllItems();
+  items.sort((a, b) => (a.order ?? a.id) - (b.order ?? b.id));
+  renderGrid();
+  createParticles();
+})();
+
+// ═══════════════════════════════════
+//  Cover
+// ═══════════════════════════════════
+function enterApp() {
+  document.getElementById('cover').classList.add('hidden');
+  document.getElementById('main').classList.add('active');
+  document.getElementById('bottomNav').style.display = 'flex';
+  // Pre-unlock audio on user gesture
+  const actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  cinemaAudioCtx = actx;
+  setTimeout(() => {
+    document.getElementById('cover').style.display = 'none';
+    document.getElementById('particles').style.display = 'none';
+  }, 800);
+}
+
+// ═══════════════════════════════════
+//  Particles
+// ═══════════════════════════════════
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.bottom = '0';
+    p.style.animationDelay = Math.random() * 6 + 's';
+    p.style.animationDuration = (4 + Math.random() * 8) + 's';
+    const size = (2 + Math.random() * 5);
+    p.style.width = p.style.height = size + 'px';
+    if (Math.random() < 0.15) {
+      p.style.background = '#e8c9a0';
+      p.style.width = p.style.height = (size * 1.5) + 'px';
+    }
+    container.appendChild(p);
+  }
+}
+
+// ═══════════════════════════════════
+//  Upload Photos
+// ═══════════════════════════════════
+function handleUpload(input) {
+  if (!input.files.length) return;
+  const valid = Array.from(input.files).filter(f => f.type.startsWith('image/'));
+  if (!valid.length) return;
+  let loaded = 0;
+  valid.forEach((file) => {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const maxOrder = items.reduce((m, it) => Math.max(m, it.order ?? 0), 0);
+      await saveItem({ type: 'photo', dataUrl: e.target.result, order: maxOrder + 1 + loaded });
+      loaded++;
+      if (loaded === valid.length) {
+        await refreshItems();
+        toast(`已添加 ${loaded} 张照片`);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+
+// ═══════════════════════════════════
+//  Text Cards
+// ═══════════════════════════════════
+async function addTextCard() {
+  const text = prompt('输入你想说的文字：', '和你在一起的每一天 ✨');
+  if (!text) return;
+  const maxOrder = items.reduce((m, it) => Math.max(m, it.order ?? 0), 0);
+  await saveItem({ type: 'text', text, order: maxOrder + 1 });
+  await refreshItems();
+  toast('文字卡片已添加');
+}
+
+async function removeTextCard(id) {
+  await deleteItem(id);
+  await refreshItems();
+  toast('已删除');
+}
+
+// ═══════════════════════════════════
+//  Helpers
+// ═══════════════════════════════════
+async function refreshItems() {
+  items = await getAllItems();
+  items.sort((a, b) => (a.order ?? a.id) - (b.order ?? b.id));
+  renderGrid();
+}
+
+// ═══════════════════════════════════
+//  Render Grid
+// ═══════════════════════════════════
+function renderGrid() {
+  const grid = document.getElementById('photoGrid');
+  const count = document.getElementById('photoCount');
+  const photoCount = items.filter(i => i.type === 'photo').length;
+  const textCount = items.filter(i => i.type === 'text').length;
+  let label = photoCount + ' 张记忆';
+  if (textCount) label += ' · ' + textCount + ' 段文字';
+  count.textContent = label;
+
+  if (!items.length) { grid.innerHTML = ''; return; }
+
+  grid.innerHTML = items.map((item, i) => {
+    if (item.type === 'text') {
+      return `
+        <div class="text-card${sortMode ? ' sorting' : ''}" style="grid-column:1/-1">
+          <button class="delete-btn" onclick="event.stopPropagation();removeTextCard(${item.id})">&times;</button>
+          <p>${escapeHtml(item.text)}</p>
+        </div>`;
+    }
+    return `
+      <div class="photo-card${sortMode ? ' sorting' : ''}" data-id="${item.id}" data-idx="${i}"
+           draggable="true"
+           ondragstart="dragStart(event,${i})"
+           ondragover="dragOver(event)"
+           ondrop="drop(event,${i})">
+        <button class="delete-btn" onclick="event.stopPropagation();removeItem(${item.id})">&times;</button>
+        <img src="${item.dataUrl}" alt="" loading="lazy" onclick="event.stopPropagation();openLightbox('${item.dataUrl}')">
+        <span class="index">${i + 1}</span>
+      </div>`;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ═══════════════════════════════════
+//  Drag & Drop
+// ═══════════════════════════════════
+let dragIdx = null;
+function dragStart(e, i) {
+  if (!sortMode) { e.preventDefault(); return; }
+  dragIdx = i;
+  e.dataTransfer.effectAllowed = 'move';
+}
+function dragOver(e) { e.preventDefault(); }
+async function drop(e, toIdx) {
+  e.preventDefault();
+  if (dragIdx === null || dragIdx === toIdx) return;
+  const item = items.splice(dragIdx, 1)[0];
+  items.splice(toIdx, 0, item);
+  dragIdx = null;
+  items.forEach((it, i) => it.order = i);
+  await updateItemOrder(items);
+  renderGrid();
+}
+
+// ═══════════════════════════════════
+//  Actions
+// ═══════════════════════════════════
+async function removeItem(id) {
+  await deleteItem(id);
+  await refreshItems();
+  toast('已删除');
+}
+function openLightbox(src) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightbox').classList.add('active');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('active');
+}
+function showGrid() {
+  sortMode = false;
+  renderGrid();
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-tab="grid"]').classList.add('active');
+}
+function toggleSort() {
+  sortMode = !sortMode;
+  renderGrid();
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-tab="sort"]').classList.toggle('active', sortMode);
+  toast(sortMode ? '拖拽调整顺序，排版决定放映次序' : '排序模式已关闭');
+}
+function setTransition(el, mode) {
+  transitionMode = mode;
+  document.querySelectorAll('#transitionOpts .s-opt').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function loadMusic(input) {
+  if (!input.files.length) return;
+  const file = input.files[0];
+  document.getElementById('musicName').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    if (!cinemaAudioCtx) {
+      cinemaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    try {
+      musicBuffer = await cinemaAudioCtx.decodeAudioData(e.target.result);
+      toast('音乐已加载');
+    } catch {
+      toast('音乐格式不支持，将使用内置音乐');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ═══════════════════════════════════
+//  Toast
+// ═══════════════════════════════════
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════
+//  Built-in Piano Music (pentatonic, warm)
+// ═══════════════════════════════════
+function generatePianoMelody(audioCtx) {
+  const sampleRate = audioCtx.sampleRate;
+  const duration = 60;
+  const length = sampleRate * duration;
+  const buffer = audioCtx.createBuffer(2, length, sampleRate);
+
+  // C major pentatonic + warm extensions
+  const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+  const bassNotes = [130.81, 146.83, 164.81, 196.00, 220.00, 261.63];
+  const melody = [];
+  // Chord progression: C - Am - F - G (循环), each chord ~3s
+  const chords = [
+    [130.81, 164.81, 196.00], // C: C E G → approximated
+    [146.83, 174.61, 220.00], // Am
+    [174.61, 220.00, 261.63], // F
+    [196.00, 246.94, 293.66], // G
+  ];
+
+  for (let beat = 0; beat < Math.floor(duration / 0.5); beat++) {
+    if (Math.random() < 0.4) {
+      const note = notes[Math.floor(Math.random() * notes.length)];
+      melody.push({ time: beat * 0.5, freq: note, dur: 0.3 + Math.random() * 0.5, vel: 0.4 + Math.random() * 0.6 });
+    }
+  }
+
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      const t = i / sampleRate;
+      let sample = 0;
+
+      // Chord pad
+      const chordIdx = Math.floor(t / 3) % chords.length;
+      chords[chordIdx].forEach(f => {
+        sample += 0.012 * Math.sin(2 * Math.PI * f * t) * (0.4 + 0.6 * Math.sin(0.5 * t));
+      });
+
+      // Bass note
+      const bassFreq = bassNotes[Math.floor(t / 3) % bassNotes.length];
+      sample += 0.018 * Math.sin(2 * Math.PI * bassFreq * t);
+
+      // Melody
+      melody.forEach(n => {
+        if (t >= n.time && t < n.time + n.dur) {
+          const env = Math.exp(-4 * (t - n.time) / n.dur);
+          sample += 0.07 * n.vel * env * Math.sin(2 * Math.PI * n.freq * t);
+        }
+      });
+
+      data[i] = sample * 0.5;
+    }
+  }
+  return buffer;
+}
+
+// ═══════════════════════════════════
+//  Subtitles
+// ═══════════════════════════════════
+const subtitles = [
+  '所有的美好，都与你有关',
+  '时间会走远，影像能长存',
+  '每一个瞬间，都是善意的光',
+  '和你在一起的每一天',
+  '目光所至，皆是温柔',
+  '岁月漫长，然而值得等待',
+  '你是我见过最美的风景',
+  '想和你一起，看遍世间美好',
+  '在千万人之中，遇见你',
+  '是此生最幸运的事'
+];
+
+// ═══════════════════════════════════
+//  Cinema / Slideshow
+// ═══════════════════════════════════
+async function playSlideshow() {
+  if (!items.length) { toast('请先添加照片或文字卡片'); return; }
+
+  const cinema = document.getElementById('cinema');
+  const canvas = document.getElementById('cinemaCanvas');
+  const subtitleOverlay = document.getElementById('cinemaSubtitle');
+  const exportBtn = document.getElementById('exportBtn');
+  const loadingEl = document.getElementById('cinemaLoading');
+  exportBtn.textContent = '导出视频';
+  loadingEl.textContent = '准备中...';
+
+  cinema.classList.add('active');
+  const ctx = canvas.getContext('2d');
+
+  // Use smaller resolution on mobile for performance
+  const isMobile = window.innerWidth < 768;
+  const W = isMobile ? 960 : 1280, H = isMobile ? 540 : 720;
+  canvas.width = W; canvas.height = H;
+
+  // Audio setup
+  if (!cinemaAudioCtx) {
+    cinemaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (cinemaAudioCtx.state === 'suspended') await cinemaAudioCtx.resume();
+
+  let audioBuf = musicBuffer;
+  if (!audioBuf) {
+    audioBuf = generatePianoMelody(cinemaAudioCtx);
+  }
+  const audioNode = cinemaAudioCtx.createBufferSource();
+  audioNode.buffer = audioBuf;
+  audioNode.connect(cinemaAudioCtx.destination);
+  cinemaAudioNode = audioNode;
+
+  const totalDuration = audioBuf.duration;
+  const perItemSec = parseFloat(document.getElementById('durationSlider').value);
+
+  // Preload all image items
+  loadingEl.textContent = '加载照片...';
+  const preloaded = await Promise.all(items.map(async (item, i) => {
+    if (item.type === 'text') return { type: 'text', text: item.text };
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({ type: 'photo', img, ratio: img.naturalWidth / img.naturalHeight });
+      img.onerror = () => resolve({ type: 'error' });
+      img.src = item.dataUrl;
+    });
+  }));
+
+  const validItems = preloaded.filter(p => p.type !== 'error');
+  if (!validItems.length) {
+    closeCinema();
+    toast('无法加载内容');
+    return;
+  }
+
+  // Map each item to a time slot
+  const segments = validItems.map((item, i) => ({
+    item,
+    startTime: i * perItemSec,
+    endTime: (i + 1) * perItemSec
+  }));
+  const actualDuration = validItems.length * perItemSec;
+
+  loadingEl.textContent = '';
+
+  cinemaRunning = true;
+  const startTime = cinemaAudioCtx.currentTime + 0.05;
+  audioNode.start(0);
+  cinemaAudioNode = audioNode;
+
+  // ── MediaRecorder setup ──
+  let mediaRecorder = null;
+  let chunks = [];
+  let recorderSupported = true;
+
+  const mimeTypes = [
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm',
+    'video/mp4'
+  ];
+  let selectedMime = '';
+  for (const mt of mimeTypes) {
+    if (MediaRecorder.isTypeSupported(mt)) { selectedMime = mt; break; }
+  }
+
+  if (selectedMime) {
+    const stream = canvas.captureStream(30);
+    mediaRecorder = new MediaRecorder(stream, {
+      mimeType: selectedMime,
+      videoBitsPerSecond: isMobile ? 3000000 : 5000000
+    });
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(chunks, { type: selectedMime.split(';')[0] });
+      const ext = selectedMime.includes('mp4') ? 'mp4' : 'webm';
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '善集_回忆.' + ext;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast('视频已保存到手机！');
+      exportBtn.textContent = '导出视频';
+    };
+    mediaRecorder.start();
+  } else {
+    recorderSupported = false;
+    toast('此浏览器不支持视频导出，请用 Chrome 或 Edge 打开');
+  }
+
+  // ── Easing ──
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  let lastSubIdx = -1;
+
+  function drawTextCard(text, alpha) {
+    // Dark overlay behind text
+    ctx.fillStyle = `rgba(0,0,0,${0.3 * alpha})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#fff';
+    ctx.font = `400 ${isMobile ? 36 : 48}px Georgia, "Noto Serif SC", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Word wrap
+    const words = text.split('');
+    const maxWidth = W * 0.8;
+    let lines = [];
+    let line = '';
+    for (const ch of words) {
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = ch;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    lines.forEach((l, li) => {
+      const y = H / 2 + (li - (lines.length - 1) / 2) * (isMobile ? 48 : 60);
+      ctx.fillText(l, W / 2, y);
+    });
+    ctx.restore();
+  }
+
+  function drawPhoto(img, alpha, kenBurnsOffset) {
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const canvasRatio = W / H;
+
+    let sx, sy, sw, sh;
+    if (imgRatio > canvasRatio) {
+      sh = img.naturalHeight;
+      sw = img.naturalHeight * canvasRatio;
+      sx = (img.naturalWidth - sw) / 2 + kenBurnsOffset * (img.naturalWidth * 0.08);
+      sy = kenBurnsOffset * (img.naturalHeight * 0.04);
+    } else {
+      sw = img.naturalWidth;
+      sh = img.naturalWidth / canvasRatio;
+      sx = kenBurnsOffset * (img.naturalWidth * 0.04);
+      sy = (img.naturalHeight - sh) / 2 + kenBurnsOffset * (img.naturalHeight * 0.08);
+    }
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.restore();
+  }
+
+  function render() {
+    if (!cinemaRunning) return;
+
+    const elapsed = cinemaAudioCtx.currentTime - startTime;
+    if (elapsed >= actualDuration + 0.3) {
+      stopRender();
+      return;
+    }
+    if (elapsed < 0) { cinemaAnimId = requestAnimationFrame(render); return; }
+
+    // Find current and next segment
+    let currIdx = -1, nextIdx = -1, progress = 0;
+    for (let i = 0; i < segments.length; i++) {
+      if (elapsed >= segments[i].startTime && elapsed < segments[i].endTime) {
+        currIdx = i;
+        progress = (elapsed - segments[i].startTime) / perItemSec;
+        nextIdx = (i + 1) % segments.length;
+        break;
+      }
+    }
+    if (currIdx === -1) {
+      // Past last segment or before first
+      if (elapsed >= actualDuration) { stopRender(); return; }
+      currIdx = 0; progress = 0; nextIdx = 1;
+    }
+
+    const curr = segments[currIdx];
+    const next = segments[nextIdx];
+
+    // Draw background
+    ctx.fillStyle = '#0d0b09';
+    ctx.fillRect(0, 0, W, H);
+
+    // Determine transition type
+    let actualTrans = transitionMode;
+    if (transitionMode === 'random') {
+      const modes = ['mix', 'slide', 'zoom'];
+      actualTrans = modes[Math.floor(Math.random() * modes.length)];
+    }
+
+    const tp = easeInOutCubic(progress);
+
+    // Ken Burns offset: smoothly varies over the segment
+    const kbCurr = 0.5 * Math.sin(elapsed * 0.4) + 0.5; // 0..1 oscillation
+
+    if (curr.item.type === 'text') {
+      // Text card: just fade
+      drawTextCard(curr.item.text, 1 - tp * 0.8);
+      if (next.item.type === 'text') {
+        drawTextCard(next.item.text, tp);
+      } else if (next.item.type === 'photo') {
+        drawPhoto(next.item.img, tp, 0);
+      }
+    } else if (curr.item.type === 'photo') {
+      switch (actualTrans) {
+        case 'slide': {
+          drawPhoto(curr.item.img, 1, kbCurr);
+          if (next.item.type === 'photo') {
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.drawImage(next.item.img, W - tp * W, 0, W, H);
+            ctx.restore();
+          } else if (next.item.type === 'text') {
+            // Slide current photo out to left
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.drawImage(curr.item.img, -tp * W, 0, W, H);
+            ctx.restore();
+            drawTextCard(next.item.text, tp);
+          }
+          break;
+        }
+        case 'zoom': {
+          const scaleOut = 1 + tp * 0.2;
+          const scaleIn = 1.2 - tp * 0.2;
+          ctx.save();
+          ctx.drawImage(curr.item.img, -(W * (scaleOut - 1)) / 2, -(H * (scaleOut - 1)) / 2, W * scaleOut, H * scaleOut);
+          ctx.restore();
+          if (tp > 0.05 && next.item.type === 'photo') {
+            ctx.save();
+            ctx.globalAlpha = tp;
+            ctx.drawImage(next.item.img, -(W * (scaleIn - 1)) / 2, -(H * (scaleIn - 1)) / 2, W * scaleIn, H * scaleIn);
+            ctx.restore();
+          } else if (tp > 0.05 && next.item.type === 'text') {
+            drawTextCard(next.item.text, tp);
+          }
+          break;
+        }
+        default: { // mix/fade
+          drawPhoto(curr.item.img, 1 - tp * 0.7, kbCurr);
+          if (tp > 0.1) {
+            if (next.item.type === 'photo') {
+              drawPhoto(next.item.img, tp, 0.5);
+            } else if (next.item.type === 'text') {
+              drawTextCard(next.item.text, tp);
+            }
+          }
+        }
+      }
+    }
+
+    // Subtitle
+    const subIdx = Math.floor((elapsed / actualDuration) * subtitles.length) % subtitles.length;
+    if (subIdx !== lastSubIdx) {
+      lastSubIdx = subIdx;
+      subtitleOverlay.textContent = subtitles[subIdx];
+      subtitleOverlay.style.opacity = '1';
+      clearTimeout(subtitleOverlay._timer);
+      subtitleOverlay._timer = setTimeout(() => { subtitleOverlay.style.opacity = '0'; }, 2800);
+    }
+
+    // Progress bar
+    ctx.fillStyle = 'rgba(255,255,255,.1)';
+    ctx.fillRect(0, H - 3, W, 3);
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    ctx.fillRect(0, H - 3, W * Math.min(elapsed / actualDuration, 1), 3);
+
+    cinemaAnimId = requestAnimationFrame(render);
+  }
+
+  function stopRender() {
+    cinemaRunning = false;
+    cancelAnimationFrame(cinemaAnimId);
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+      exportBtn.textContent = '导出中...';
+    }
+    try { audioNode.stop(); } catch(e) {}
+    subtitleOverlay.textContent = '';
+    subtitleOverlay.style.opacity = '0';
+    if (!recorderSupported && !mediaRecorder) {
+      exportBtn.textContent = '浏览器不支持导出';
+    }
+    cinemaAudioNode = null;
+  }
+
+  render();
+}
+
+function closeCinema() {
+  cinemaRunning = false;
+  cancelAnimationFrame(cinemaAnimId);
+  if (cinemaAudioNode) {
+    try { cinemaAudioNode.stop(); } catch(e) {}
+    cinemaAudioNode = null;
+  }
+  document.getElementById('cinema').classList.remove('active');
+  document.getElementById('cinemaSubtitle').textContent = '';
+}
+
+async function exportVideo() {
+  if (cinemaRunning) {
+    toast('视频将在放映结束后自动导出');
+    return;
+  }
+  await playSlideshow();
+}
+
+// ═══════════════════════════════════
+//  Keyboard
+// ═══════════════════════════════════
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeLightbox();
+    closeCinema();
+  }
+});
+
+// ═══════════════════════════════════
+//  Upload zone drag & drop
+// ═══════════════════════════════════
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => { uploadZone.classList.remove('dragover'); });
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) {
+    handleUpload({ files: e.dataTransfer.files, value: '' });
+  }
+});
+</script>
+</body>
+</html>
